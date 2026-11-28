@@ -46,17 +46,14 @@ def compare_policies(grid: pd.DataFrame, policies: dict, params=config.MICROGRID
 def main():
     from src.models.pricing_dense import PricingAgent
 
-    grid = pd.read_csv(
-        config.PROCESSED_DIR / "grid_test.csv",
+    # grid_all.csv est écrit par le notebook 05 et par src.pipeline (colonne "period" = train / test)
+    grid_all = pd.read_csv(
+        config.PROCESSED_DIR / "grid_all.csv",
         index_col=0,
         parse_dates=True
     )
-
-    grid_train = pd.read_csv(
-        config.PROCESSED_DIR / "grid_train.csv",
-        index_col=0,
-        parse_dates=True
-    )
+    grid = grid_all[grid_all["period"] == "test"]
+    grid_train = grid_all[grid_all["period"] == "train"]
 
     agent = PricingAgent.load()
 

@@ -108,6 +108,8 @@ puis ouvrir http://127.0.0.1:8000.
 | Irradiance (LSTM, 1 h à l'avance) | RMSE 113 W/m², **R² 0,820** (persistance : R² 0,807) |
 | Tarification (réseau dense, 14-31 déc., simulé) | déséquilibre −5,2 %, import −3,7 %, pic d'import −7,8 %, mais prix moyen +8,7 % |
 
+Remarque : `python -m src.pipeline` donne à l'agent les 23 dernières heures de la période d'entraînement comme historique au début du test. Le notebook 05, le rapport, la présentation et l'interface web démarrent sans cet historique. L'écart est faible : déséquilibre −5,4 % au lieu de −5,2 %, import −4,0 % au lieu de −3,7 %, prix moyen +9,5 % au lieu de +8,7 %.
+
 Des scores de test ont été consultés pendant la mise au point du LSTM et de l'agent : ces deux résultats sont probablement un peu optimistes. Détails, limites et discussion dans le rapport.
 
 ## Équipe

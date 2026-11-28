@@ -161,7 +161,8 @@ class PricingAgent:
 
             X_scaled = self.scaler.transform(X[-1:])
 
-            probabilities = self.model.predict(X_scaled, verbose=0)
+            # appel direct du modèle : même résultat que predict(), beaucoup plus rapide pour une seule ligne
+            probabilities = self.model(X_scaled, training=False).numpy()
             predicted_index = int(np.argmax(probabilities, axis=1)[0])
 
             return float(self.tariffs[predicted_index])
