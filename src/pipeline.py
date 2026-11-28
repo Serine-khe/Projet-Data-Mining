@@ -93,14 +93,28 @@ def run(retrain=False):
     grid_train, grid_test = grid[grid["period"] == "train"], grid[grid["period"] == "test"]
     print(f"Heures communes : {len(grid)} (entraînement agent : {len(grid_train)}, test : {len(grid_test)})")
 
+    
     agent = train_pricing_agent(grid_train)
     agent.save()
+
     config.PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
+
     grid.to_csv(config.PROCESSED_DIR / "grid_all.csv")
+    grid_train.to_csv(config.PROCESSED_DIR / "grid_train.csv")
     grid_test.to_csv(config.PROCESSED_DIR / "grid_test.csv")
 
-    policies = {"Tarif fixe": fixed_price_policy(), "Heures pleines / creuses": rule_based_policy(),
-                "Réseau dense": agent.make_policy()}
+
+    
+    policies = {
+        "Tarif fixe": fixed_price_policy(),
+        "Heures pleines / creuses": rule_based_policy(),
+        "Réseau dense": agent.make_policy(
+            history_demand=grid_train["demand_pred"].tail(23).to_numpy(),
+            history_pv=grid_train["pv_pred"].tail(23).to_numpy(),
+            history_hours=grid_train.index.hour[-23:].to_numpy()
+        )
+    }
+
     table, _ = compare_policies(grid_test, policies)
     print(table.round(2).to_string())
     return table

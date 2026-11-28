@@ -78,7 +78,7 @@ def best_tariff_index(demand, pv, days, tariffs=config.PRICING["tariffs"]) -> np
 
 
 class PricingAgent:
-    """Petit réseau dense : 5 entrées -> couches cachées ReLU -> softmax sur les tarifs."""
+    """Réseau dense : 7 entrées -> couches cachées ReLU -> softmax sur les tarifs."""
 
     def __init__(self, tariffs=None, hidden_units=None, learning_rate=None):
         self.tariffs = list(tariffs or config.PRICING["tariffs"])
@@ -122,21 +122,53 @@ class PricingAgent:
     def predict_price(self, X) -> np.ndarray:
         return np.array(self.tariffs)[self.predict_index(X)]
 
-    def make_policy(self):
-        """Politique pour MicrogridEnv.run : un état -> un prix.
-        Elle garde en mémoire les prévisions des 24 dernières heures (une nouvelle à chaque simulation)."""
-        past = {"demand": [], "pv": [], "hour": []}
+    
+   
+    def make_policy(self, history_demand=None, history_pv=None, history_hours=None):
+        """
+        Creates a pricing policy compatible with MicrogridEnv.run().
+        Initializes the rolling history with the previous 23 hours.
+        """
+
+        if self.model is None:
+            raise ValueError("The pricing model must be trained before prediction.")
+
+        past = {
+            "demand": list(history_demand) if history_demand is not None else [],
+            "pv": list(history_pv) if history_pv is not None else [],
+            "hour": list(history_hours) if history_hours is not None else []
+        }
+
+        if not (len(past["demand"]) == len(past["pv"]) == len(past["hour"])):
+            raise ValueError("Historical demand, PV and hours must have equal lengths.")
+
+        for key in past:
+            past[key] = past[key][-23:]
 
         def policy(state):
             past["demand"].append(state["demand_forecast"])
             past["pv"].append(state["pv_forecast"])
             past["hour"].append(state["hour"])
+
             for key in past:
-                del past[key][:-24]
-            X = make_features(past["demand"], past["pv"], past["hour"])[-1:]
-            probas = self.model(self.scaler.transform(X), training=False).numpy()  # plus rapide que predict()
-            return float(self.tariffs[probas.argmax()])
+                past[key] = past[key][-24:]
+
+            X = make_features(
+                past["demand"],
+                past["pv"],
+                past["hour"]
+            )
+
+            X_scaled = self.scaler.transform(X[-1:])
+
+            probabilities = self.model.predict(X_scaled, verbose=0)
+            predicted_index = int(np.argmax(probabilities, axis=1)[0])
+
+            return float(self.tariffs[predicted_index])
+
         return policy
+
+
 
     def save(self, directory=config.MODELS_DIR, name="pricing_dense"):
         os.makedirs(directory, exist_ok=True)

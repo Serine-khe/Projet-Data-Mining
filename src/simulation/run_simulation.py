@@ -46,15 +46,38 @@ def compare_policies(grid: pd.DataFrame, policies: dict, params=config.MICROGRID
 def main():
     from src.models.pricing_dense import PricingAgent
 
-    grid = pd.read_csv(config.PROCESSED_DIR / "grid_test.csv", index_col=0, parse_dates=True)
+    grid = pd.read_csv(
+        config.PROCESSED_DIR / "grid_test.csv",
+        index_col=0,
+        parse_dates=True
+    )
+
+    grid_train = pd.read_csv(
+        config.PROCESSED_DIR / "grid_train.csv",
+        index_col=0,
+        parse_dates=True
+    )
+
     agent = PricingAgent.load()
-    policies = {"Tarif fixe": fixed_price_policy(), "Heures pleines / creuses": rule_based_policy(),
-                "Réseau dense": agent.make_policy()}
+
+    policies = {
+        "Tarif fixe": fixed_price_policy(),
+        "Heures pleines / creuses": rule_based_policy(),
+        "Réseau dense": agent.make_policy(
+            history_demand=grid_train["demand_pred"].tail(23).to_numpy(),
+            history_pv=grid_train["pv_pred"].tail(23).to_numpy(),
+            history_hours=grid_train.index.hour[-23:].to_numpy()
+        )
+    }
+
     table, results = compare_policies(grid, policies)
+
     config.SIMULATED_DIR.mkdir(parents=True, exist_ok=True)
+
     for name, r in results.items():
         file_name = name.lower().replace(" / ", "_").replace(" ", "_")
         r.to_csv(config.SIMULATED_DIR / f"simulation_{file_name}.csv")
+
     print(table.round(2).to_string())
 
 
