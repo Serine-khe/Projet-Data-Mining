@@ -24,7 +24,7 @@ def test_consumption_to_hourly():
 
 
 def test_solar_to_hourly():
-    unix = pd.date_range("2016-09-01 10:00", periods=48, freq="5min").astype("int64") // 10**9
+    unix = pd.date_range("2016-09-01 10:00", periods=48, freq="5min").astype("datetime64[ns]").astype("int64") // 10**9
     raw = pd.DataFrame({"UNIXTime": unix, "Radiation": np.linspace(-1, 500, 48), "Temperature": 50,
                         "Pressure": 30.4, "Humidity": 80, "WindDirection(Degrees)": 100, "Speed": 5})
     hourly = preprocess.solar_to_hourly(raw)
